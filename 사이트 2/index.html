@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TheGrande 주문 계산기 v2.8</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #8a2be2 0%, #6f42c1 50%, #e0115f 100%);
+            --primary-purple: #6f42c1;
+            --light-purple: #f6f3ff;
+            --pastel-pink: #ffeef4;
+            --border-color: #eae6f3;
+            --text-dark: #222222;
+            --text-gray: #888888;
+            --body-bg: linear-gradient(120deg, #f3effb 0%, #fcf7f9 100%);
+            --container-bg: rgba(255, 255, 255, 0.95);
+            --card-bg: #ffffff;
+            --card-text: #2c2340;
+            --card-border: #eaeaea;
+            --input-bg: #ffffff;
+            --input-text: #2c2340;
+            --input-border: #e1daef;
+        }
+
+        [data-theme="dark"] {
+            --light-purple: #1a1625;
+            --border-color: #2d263f;
+            --text-dark: #f1f0f6;
+            --text-gray: #a29bb5;
+            --body-bg: linear-gradient(120deg, #0d0a15 0%, #161220 100%);
+            --container-bg: rgba(24, 20, 34, 0.95);
+            --card-bg: #1e192c;
+            --card-text: #f1f0f6;
+            --card-border: #2d263f;
+            --input-bg: #252035;
+            --input-text: #f1f0f6;
+            --input-border: #3b3356;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans KR', sans-serif;
+            transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        body {
+            background: var(--body-bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 30px 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1150px;
+            background: var(--container-bg);
+            border-radius: 32px;
+            box-shadow: 0 20px 50px rgba(111, 66, 193, 0.08), 0 2px 4px rgba(0,0,0,0.01);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            height: auto;
+            min-height: 85vh;
+            margin-bottom: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            opacity: 0;
+            transform: translateY(20px);
+            animation: containerAppear 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation-delay: 1.8s;
+        }
+
+        /* 권한 잠금 오버레이 */
+        .auth-lock-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(13, 10, 21, 0.88);
+            backdrop-filter: blur(10px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9000;
+            padding: 20px;
+        }
+
+        .auth-lock-card {
+            background: #1e192c;
+            border: 1px solid #3b3356;
+            border-radius: 28px;
+            padding: 36px 32px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            color: #ffffff;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .auth-lock-icon {
+            font-size: 42px;
+            margin-bottom: 14px;
+            color: #e0115f;
+        }
+
+        .auth-lock-title {
+            font-size: 20px;
+            font-weight: 900;
+            margin-bottom: 10px;
+        }
+
+        .auth-lock-desc {
+            font-size: 14px;
+            color: #a29bb5;
+            line-height: 1.6;
+            margin-bottom: 24px;
+        }
+
+        .auth-lock-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            background: #5865F2;
+            color: white;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .auth-lock-btn:hover { background: #4752C4; }
+
+        .intro-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #161220 0%, #0d0a15 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            animation: fadeOutIntro 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation-delay: 1.5s;
+            pointer-events: none;
+        }
+
+        .intro-logo-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            opacity: 0;
+            transform: scale(0.8);
+            animation: logoScaleIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            animation-delay: 0.2s;
+        }
+
+        .intro-img {
+            width: 90px;
+            height: 90px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 15px rgba(138, 43, 226, 0.6));
+        }
+
+        .intro-logo {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 900;
+            font-size: 38px;
+            color: #ffffff;
+            letter-spacing: 2px;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .intro-subtitle {
+            font-family: 'Montserrat', sans-serif;
+            color: #a29bb5;
+            font-size: 13px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            opacity: 0;
+            animation: fadeInSubtitle 0.6s ease forwards;
+            animation-delay: 0.7s;
+            margin-top: 5px;
+        }
+
+        .intro-loader {
+            width: 40px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-top: 30px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .intro-loader::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 0;
+            background: var(--primary-gradient);
+            border-radius: 10px;
+            animation: loadProgress 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation-delay: 0.4s;
+        }
+
+        header {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 20px 24px;
+            text-align: center;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .discord-auth-container {
+            position: absolute;
+            left: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .discord-btn {
+            background: #5865F2;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 10px rgba(88, 101, 242, 0.3);
+        }
+
+        .discord-btn:hover { background: #4752C4; transform: translateY(-1px); }
+
+        .discord-profile {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+            padding: 5px 12px 5px 6px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .discord-avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+
+        .logout-btn {
+            background: rgba(0, 0, 0, 0.25);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 3px 7px;
+            font-size: 11px;
+            cursor: pointer;
+            margin-left: 4px;
+        }
+
+        .header-logo-img {
+            width: 42px;
+            height: 42px;
+            object-fit: contain;
+            filter: brightness(0) invert(1);
+            opacity: 0.95;
+        }
+
+        header h1 {
+            font-family: 'Montserrat', 'Noto Sans KR', sans-serif;
+            font-weight: 900;
+            font-size: 26px;
+            letter-spacing: -0.5px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        header h1 span.badge {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 11px;
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(5px);
+            padding: 4px 10px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .theme-toggle-container {
+            position: absolute;
+            right: 24px;
+            display: flex;
+            align-items: center;
+        }
+
+        .theme-label { font-size: 12px; font-weight: bold; margin-right: 8px; opacity: 0.9; }
+        .theme-switch { position: relative; display: inline-block; width: 50px; height: 26px; }
+        .theme-switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255, 255, 255, 0.3); transition: .3s; border-radius: 34px;
+            display: flex; align-items: center; justify-content: space-between; padding: 0 6px;
+        }
+        .slider i { font-size: 12px; color: #ffffff; z-index: 1; }
+        .slider:before {
+            position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px;
+            background-color: white; transition: .3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-radius: 50%; z-index: 2;
+        }
+        input:checked + .slider { background-color: rgba(0, 0, 0, 0.4); }
+        input:checked + .slider:before { transform: translateX(24px); }
+
+        .tabs {
+            display: flex;
+            background: var(--light-purple);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px;
+            gap: 8px;
+        }
+
+        .tab-btn {
+            flex: 1; padding: 14px; border: none; background: none; font-size: 15px; font-weight: 800;
+            cursor: pointer; color: var(--text-gray); border-radius: 16px;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .tab-btn:hover { background: rgba(111, 66, 193, 0.05); color: var(--primary-purple); }
+        .tab-btn.active { background: var(--primary-purple); color: white; box-shadow: 0 8px 20px rgba(111, 66, 193, 0.2); }
+
+        .main-layout { display: flex; flex: 1; height: auto; }
+        .menu-area { flex: 13; padding: 30px; background: var(--card-bg); }
+        .order-area {
+            flex: 9; background: var(--light-purple); border-left: 1px solid var(--border-color);
+            display: flex; flex-direction: column; padding: 30px; height: auto;
+        }
+
+        .category-content { display: none; }
+        .category-content.active { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+
+        .menu-card {
+            background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 20px;
+            padding: 24px 16px; text-align: center; cursor: pointer;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px;
+            box-shadow: 0 4px 10px rgba(111, 66, 193, 0.02); position: relative; overflow: hidden;
+        }
+        .menu-card:hover { transform: translateY(-6px) scale(1.03); border-color: #d1bfff; box-shadow: 0 12px 25px rgba(111, 66, 193, 0.08); }
+        .menu-name { font-weight: 800; font-size: 16px; color: var(--card-text); line-height: 1.3; }
+        .menu-price {
+            color: var(--primary-purple); font-weight: 900; font-size: 14px;
+            background: rgba(111, 66, 193, 0.06); padding: 3px 10px; border-radius: 12px;
+        }
+
+        .lookup-box {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(111, 66, 193, 0.04);
+        }
+
+        .lookup-input-row { display: flex; gap: 8px; }
+        .lookup-input {
+            flex: 1; padding: 11px 14px; border-radius: 12px; border: 2px solid var(--input-border);
+            background: var(--input-bg); color: var(--input-text); font-size: 14px; font-weight: 700; outline: none;
+        }
+        .lookup-input:focus { border-color: var(--primary-purple); }
+        .lookup-btn {
+            background: var(--primary-purple); color: white; border: none; padding: 0 16px;
+            border-radius: 12px; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap;
+        }
+        .lookup-btn:hover { background: #5a32a3; }
+
+        .customer-result {
+            margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border-color);
+            font-size: 13px; color: var(--text-dark);
+        }
+        .customer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; }
+        .benefit-chips { display: flex; flex-direction: column; gap: 6px; }
+        .benefit-chip {
+            display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
+            border-radius: 12px; border: 1.5px solid var(--input-border); background: var(--light-purple);
+            cursor: pointer; font-weight: 700; font-size: 13px; color: var(--text-dark);
+        }
+        .benefit-chip.selected {
+            background: var(--primary-gradient); color: white; border-color: transparent;
+            box-shadow: 0 4px 12px rgba(111, 66, 193, 0.25);
+        }
+        .benefit-badge {
+            font-size: 11px; padding: 2px 8px; border-radius: 8px;
+            background: rgba(111, 66, 193, 0.15); color: var(--primary-purple); font-weight: 800;
+        }
+        .benefit-chip.selected .benefit-badge { background: rgba(255, 255, 255, 0.25); color: white; }
+
+        .order-title { font-size: 20px; font-weight: 900; margin-bottom: 16px; color: var(--card-text); display: flex; align-items: center; gap: 8px; }
+        .order-title i { color: var(--primary-purple); }
+        .cart-list { width: 100%; height: auto; margin-bottom: 15px; }
+        
+        .cart-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: var(--card-bg); padding: 14px 16px; border-radius: 18px;
+            margin-bottom: 10px; border: 1px solid var(--card-border);
+        }
+        .cart-item-info { display: flex; flex-direction: column; gap: 3px; }
+        .cart-item-name { font-size: 15px; font-weight: 800; color: var(--text-dark); }
+        .cart-item-price { font-size: 12px; color: var(--primary-purple); font-weight: 700; }
+
+        .qty-controls {
+            display: flex; align-items: center; gap: 10px; background: var(--light-purple);
+            padding: 4px 6px; border-radius: 12px; border: 1px solid var(--border-color);
+        }
+        .qty-btn {
+            width: 26px; height: 26px; border-radius: 8px; border: none; background: var(--card-bg);
+            cursor: pointer; font-weight: 800; color: var(--text-dark);
+        }
+        .qty-btn:hover { background-color: var(--primary-purple); color: white; }
+        .qty-num { font-size: 14px; font-weight: 800; color: var(--text-dark); min-width: 16px; text-align: center; }
+
+        .option-group { margin-top: 16px; border-top: 1px dashed var(--border-color); padding-top: 16px; }
+        .option-label { font-weight: 900; font-size: 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; color: var(--text-gray); }
+        
+        select, .custom-discount-input {
+            width: 100%; padding: 12px 14px; border-radius: 14px; border: 2px solid var(--input-border);
+            font-size: 14px; background-color: var(--input-bg); outline: none; font-weight: 700; color: var(--input-text);
+        }
+
+        .delivery-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .delivery-btn {
+            background-color: var(--card-bg); color: var(--text-dark); border: 2px solid var(--input-border);
+            padding: 12px; border-radius: 16px; font-size: 13px; font-weight: 800; cursor: pointer; text-align: center;
+        }
+        .delivery-grid .delivery-btn:last-child { grid-column: span 2; }
+        .delivery-btn.active { background: var(--primary-gradient); color: white; border-color: transparent; }
+
+        .total-box { margin-top: 20px; padding: 14px 4px; }
+        .total-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; color: var(--text-gray); }
+        .total-row span:last-child { font-weight: 700; color: var(--text-dark); }
+        .final-total {
+            display: flex; justify-content: space-between; align-items: center; font-size: 22px;
+            font-weight: 900; color: #e0115f; margin-top: 12px; border-top: 2px dashed var(--border-color); padding-top: 14px;
+        }
+        .final-total span:first-child { font-size: 17px; color: var(--text-dark); }
+
+        .submit-btn {
+            width: 100%; margin-top: 14px; padding: 16px; background: var(--primary-gradient);
+            color: white; border: none; border-radius: 18px; cursor: pointer; font-weight: 900; font-size: 15px;
+            box-shadow: 0 6px 15px rgba(111, 66, 193, 0.25);
+        }
+        .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .reset-btn {
+            width: 100%; margin-top: 10px; padding: 14px; background: #1e1b29; color: white;
+            border: none; border-radius: 18px; cursor: pointer; font-weight: 900; font-size: 14px;
+        }
+
+        @keyframes fadeOutIntro { 0% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+        @keyframes logoScaleIn { 0% { opacity: 0; transform: scale(0.7); } 100% { opacity: 1; transform: scale(1); } }
+        @keyframes fadeInSubtitle { 0% { opacity: 0; } 100% { opacity: 1; } }
+        @keyframes loadProgress { 0% { width: 0; } 100% { width: 100%; } }
+        @keyframes containerAppear { 0% { opacity: 0; transform: translateY(30px); } 100% { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .main-layout { flex-direction: column; }
+            .order-area { border-left: none; border-top: 1px solid var(--border-color); }
+            .discord-auth-container { left: 14px; }
+            .discord-btn span, .discord-profile span { display: none; }
+            .theme-toggle-container { right: 14px; }
+            header h1 { font-size: 18px; }
+            header h1 span.badge { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="intro-overlay">
+    <div class="intro-logo-wrapper">
+        <img class="intro-img" src="image_fef1fe.png" alt="G 로고">
+        <div class="intro-logo">THE GRANDE</div>
+    </div>
+    <div class="intro-subtitle">Live POS System</div>
+    <div class="intro-loader"></div>
+</div>
+
+<!-- 🔒 직원 역할 인증 잠금 화면 -->
+<div id="auth-lock-overlay" class="auth-lock-overlay">
+    <div class="auth-lock-card">
+        <div class="auth-lock-icon"><i class="fa-solid fa-lock"></i></div>
+        <div id="auth-lock-title" class="auth-lock-title">직원 인증이 필요합니다</div>
+        <div id="auth-lock-desc" class="auth-lock-desc">
+            THE GRANDE POS 시스템은 지정된 서버의<br>직원 역할을 보유한 계정만 이용할 수 있습니다.
+        </div>
+        <button id="auth-lock-btn" class="auth-lock-btn" onclick="loginWithDiscord()">
+            <i class="fa-brands fa-discord"></i> 디스코드로 로그인
+        </button>
+    </div>
+</div>
+
+<div class="container">
+    <header>
+        <div id="discord-auth" class="discord-auth-container">
+            <button class="discord-btn" onclick="loginWithDiscord()">
+                <i class="fa-brands fa-discord"></i> <span>로그인</span>
+            </button>
+        </div>
+
+        <img class="header-logo-img" src="image_fef1fe.png" alt="G 로고">
+        <h1>THE GRANDE <span class="badge">Live POS</span></h1>
+        
+        <div class="theme-toggle-container">
+            <span class="theme-label"><i class="fa-solid fa-moon"></i></span>
+            <label class="theme-switch">
+                <input type="checkbox" id="theme-checkbox" onchange="toggleTheme(this)">
+                <span class="slider">
+                    <i class="fa-solid fa-sun"></i>
+                    <i class="fa-solid fa-moon"></i>
+                </span>
+            </label>
+        </div>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('coffee')">☕ COFFEE</button>
+        <button class="tab-btn" onclick="openTab('ade')">🍹 ADE / TEA</button>
+        <button class="tab-btn" onclick="openTab('dessert')">🍰 DESSERT</button>
+        <button class="tab-btn" onclick="openTab('set')">🎁 SET MENU</button>
+    </div>
+
+    <div class="main-layout">
+        <div class="menu-area">
+            <div id="coffee" class="category-content active"></div>
+            <div id="ade" class="category-content"></div>
+            <div id="dessert" class="category-content"></div>
+            <div id="set" class="category-content"></div>
+        </div>
+
+        <div class="order-area">
+            <div class="lookup-box">
+                <span class="option-label" style="margin-bottom: 8px;">🔍 CUSTOMER LOOKUP (고유번호 조회)</span>
+                <div class="lookup-input-row">
+                    <input type="text" id="uid-input" class="lookup-input" placeholder="고유번호 입력 후 엔터" onkeydown="if(event.key==='Enter') lookupCustomer()">
+                    <button id="lookup-btn" class="lookup-btn" onclick="lookupCustomer()">조회</button>
+                </div>
+                <div id="customer-result" class="customer-result" style="display: none;"></div>
+            </div>
+
+            <h2 class="order-title"><i class="fa-solid fa-cart-shopping"></i> BAG</h2>
+            <div id="cart-list" class="cart-list">
+                <p style="text-align:center; color: var(--text-gray); padding-top: 20px;">선택된 메뉴가 없습니다.</p>
+            </div>
+
+            <div class="option-group">
+                <span class="option-label">⭐ MEMBERSHIP DISCOUNT</span>
+                <select id="membership" onchange="calculateTotal()">
+                    <option value="0">선택 없음</option>
+                    <option value="5">베이직 (5% 할인)</option>
+                    <option value="10">플러스 (10% 할인)</option>
+                    <option value="12">프로 (12% 할인)</option>
+                    <option value="15">프리미엄 (15% 할인)</option>
+                    <option value="20">오리진 (20% 할인)</option>
+                    <option value="25">코어 (25% 할인)</option>
+                    <option value="free">인베스터 (무료)</option>
+                </select>
+            </div>
+
+            <div class="option-group">
+                <span class="option-label">⚡ CUSTOM DISCOUNT (%)</span>
+                <input type="number" id="custom-discount" class="custom-discount-input" min="0" max="100" value="0" placeholder="0" oninput="calculateTotal()">
+            </div>
+
+            <div class="option-group">
+                <span class="option-label">🛵 DELIVERY OPTION</span>
+                <div class="delivery-grid">
+                    <button id="btn-regional" class="delivery-btn" onclick="toggleFee('regional', 10000)">타지역 추가 배달비</button>
+                    <button id="btn-extra" class="delivery-btn" onclick="toggleFee('extra', 4000)">추가 배달비</button>
+                    <button id="btn-basic" class="delivery-btn" onclick="toggleFee('basic', 3000)">배달비</button>
+                </div>
+            </div>
+
+            <div class="total-box">
+                <div class="total-row"><span>주문 금액</span><span id="sub-total">0원</span></div>
+                <div class="total-row"><span>할인 금액</span><span id="discount-total" style="color: #e0115f;">-0원</span></div>
+                <div class="total-row"><span>배달비 합계</span><span id="delivery-total">0원</span></div>
+                <div class="final-total"><span>최종 결제 금액</span><span id="final-price">0원</span></div>
+            </div>
+
+            <button id="submit-btn" class="submit-btn" onclick="submitOrder()">주문 완료 및 알림 발송</button>
+            <button class="reset-btn" onclick="resetAll()">CLEAR ALL</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzSzTP4PcfZLfvFXf3ODswX6JF_zynJHjne040DvTXuGDwHcAFIMzdVSZM7wGcRX6kx4Q/exec";
+    const DISCORD_CLIENT_ID = "1533471512923869256";
+    const REDIRECT_URI = "https://thegradev2.netlify.app/";
+
+    let menuData = {
+        coffee: [
+            { name: '아이스 아메리카노', price: 7500 },
+            { name: '카페라떼', price: 5500 },
+            { name: '딸기라떼', price: 8000 },
+            { name: '에스프레소', price: 8000 },
+            { name: '마키야또', price: 8000 },
+            { name: '민트초코라떼', price: 6000 }
+        ],
+        ade: [
+            { name: '레몬에이드', price: 6000 },
+            { name: '아이스티', price: 6000 }
+        ],
+        dessert: [
+            { name: '와플', price: 7000 },
+            { name: '티라미수 케이크', price: 7500 },
+            { name: '초코무스 케이크', price: 7500 },
+            { name: '마카롱', price: 6100 },
+            { name: '샌드위치', price: 6900 }
+        ],
+        set: [
+            { name: '전메뉴', price: 90000, dashed: true },
+            { name: 'A세트 (딸기라떼, 와플)', price: 9000 },
+            { name: 'B세트 (딸기라떼, 티라미수)', price: 8450 },
+            { name: 'C세트 (아이스티, 마카롱)', price: 6000 },
+            { name: 'D세트 (아메리카노, 마카롱)', price: 6500 }
+        ]
+    };
+
+    let cart = [];
+    let fees = { regional: 0, extra: 0, basic: 0 };
+    let currentUser = null;
+    let isAuthorizedStaff = false;
+
+    let customerData = null;
+    let selectedMembershipActive = false;
+    let selectedCoupon = null;
+
+    // ==========================================
+    // 🔐 디스코드 로그인 & 역할 권한 확인
+    // ==========================================
+    function loginWithDiscord() {
+        const authUrl = `https://discord.com/api/oauth2/authorize?client_id=${DISCORD_CLIENT_ID}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&response_type=token&scope=identify`;
+        window.location.href = authUrl;
+    }
+
+    function logoutDiscord() {
+        localStorage.removeItem('discord_token');
+        currentUser = null;
+        isAuthorizedStaff = false;
+        renderDiscordUI();
+        showLockScreen("login");
+    }
+
+    function showLockScreen(mode, userName = "") {
+        const overlay = document.getElementById('auth-lock-overlay');
+        const title = document.getElementById('auth-lock-title');
+        const desc = document.getElementById('auth-lock-desc');
+        const btn = document.getElementById('auth-lock-btn');
+
+        overlay.style.display = "flex";
+
+        if (mode === "checking") {
+            title.innerText = "직원 권한 확인 중...";
+            desc.innerHTML = "서버 멤버십 및 역할을 확인하고 있습니다.<br>잠시만 기다려 주세요.";
+            btn.style.display = "none";
+        } else if (mode === "denied") {
+            title.innerText = "접근 권한이 없습니다";
+            desc.innerHTML = `<b>${userName}</b> 계정은 지정된 서버에 입장해 있지 않거나<br>POS 사용 허용 역할이 부여되어 있지 않습니다.`;
+            btn.style.display = "flex";
+            btn.innerHTML = `<i class="fa-solid fa-right-from-bracket"></i> 다른 계정으로 로그인`;
+            btn.onclick = () => {
+                localStorage.removeItem('discord_token');
+                loginWithDiscord();
+            };
+        } else {
+            title.innerText = "직원 인증이 필요합니다";
+            desc.innerHTML = "THE GRANDE POS 시스템은 지정된 서버의<br>직원 역할을 보유한 계정만 이용할 수 있습니다.";
+            btn.style.display = "flex";
+            btn.innerHTML = `<i class="fa-brands fa-discord"></i> 디스코드로 로그인`;
+            btn.onclick = loginWithDiscord;
+        }
+    }
+
+    function hideLockScreen() {
+        document.getElementById('auth-lock-overlay').style.display = "none";
+    }
+
+    async function verifyStaffRole(userId) {
+        try {
+            const res = await fetch("/.netlify/functions/check-role", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ userId })
+            });
+            const data = await res.json();
+            return Boolean(data.allowed);
+        } catch (err) {
+            console.error("역할 확인 오류:", err);
+            return false;
+        }
+    }
+
+    async function checkDiscordLogin() {
+        const fragment = new URLSearchParams(window.location.hash.slice(1));
+        let accessToken = fragment.get('access_token');
+
+        if (accessToken) {
+            localStorage.setItem('discord_token', accessToken);
+            window.history.replaceState({}, document.title, window.location.pathname);
+        } else {
+            accessToken = localStorage.getItem('discord_token');
+        }
+
+        if (!accessToken) {
+            renderDiscordUI();
+            showLockScreen("login");
+            return;
+        }
+
+        showLockScreen("checking");
+
+        try {
+            const res = await fetch('https://discord.com/api/users/@me', {
+                headers: { authorization: `Bearer ${accessToken}` }
+            });
+            if (!res.ok) throw new Error('토큰 만료');
+            currentUser = await res.json();
+            renderDiscordUI();
+
+            const allowed = await verifyStaffRole(currentUser.id);
+            isAuthorizedStaff = allowed;
+
+            if (allowed) {
+                hideLockScreen();
+            } else {
+                const displayName = currentUser.global_name || currentUser.username;
+                showLockScreen("denied", displayName);
+            }
+        } catch (err) {
+            localStorage.removeItem('discord_token');
+            currentUser = null;
+            isAuthorizedStaff = false;
+            renderDiscordUI();
+            showLockScreen("login");
+        }
+    }
+
+    function renderDiscordUI() {
+        const container = document.getElementById('discord-auth');
+        if (currentUser) {
+            const displayName = currentUser.global_name || currentUser.username;
+            const avatarUrl = currentUser.avatar 
+                ? `https://cdn.discordapp.com/avatars/${currentUser.id}/${currentUser.avatar}.png`
+                : `https://cdn.discordapp.com/embed/avatars/0.png`;
+
+            container.innerHTML = `
+                <div class="discord-profile">
+                    <img class="discord-avatar" src="${avatarUrl}" alt="프로필">
+                    <span>${displayName}</span>
+                    <button class="logout-btn" onclick="logoutDiscord()">로그아웃</button>
+                </div>
+            `;
+        } else {
+            container.innerHTML = `
+                <button class="discord-btn" onclick="loginWithDiscord()">
+                    <i class="fa-brands fa-discord"></i> <span>로그인</span>
+                </button>
+            `;
+        }
+    }
+
+    // ==========================================
+    // 🔍 고유번호 멤버쉽 & 쿠폰 조회
+    // ==========================================
+    async function lookupCustomer() {
+        if (!isAuthorizedStaff) return;
+        const uid = document.getElementById('uid-input').value.trim();
+        if (!uid) {
+            alert("고유번호를 입력해 주세요.");
+            return;
+        }
+
+        const btn = document.getElementById('lookup-btn');
+        btn.innerText = "조회중...";
+        btn.disabled = true;
+
+        try {
+            const res = await fetch(`${GOOGLE_SCRIPT_URL}?action=lookup&uid=${encodeURIComponent(uid)}`);
+            const data = await res.json();
+            customerData = data;
+            selectedMembershipActive = false;
+            selectedCoupon = null;
+            renderCustomerBox();
+        } catch (err) {
+            alert("조회 중 오류가 발생했습니다.");
+            console.error(err);
+        } finally {
+            btn.innerText = "조회";
+            btn.disabled = false;
+        }
+    }
+
+    function renderCustomerBox() {
+        const resultBox = document.getElementById('customer-result');
+        if (!customerData) { resultBox.style.display = 'none'; return; }
+
+        resultBox.style.display = 'block';
+        const hasMem = customerData.membership && customerData.membership.tier;
+        const hasCpns = customerData.coupons && customerData.coupons.length > 0;
+
+        if (!hasMem && !hasCpns) {
+            resultBox.innerHTML = `<div style="color: var(--text-gray); text-align:center;">고유번호 <b>${customerData.uid}</b>의 멤버쉽/쿠폰 내역이 없습니다.</div>`;
+            return;
+        }
+
+        let html = `
+            <div class="customer-header">
+                <span>👤 ${customerData.nickname || "고객"} (#${customerData.uid})</span>
+            </div>
+            <div class="benefit-chips">
+        `;
+
+        if (hasMem) {
+            const expiryText = customerData.membership.expiry ? ` (~${customerData.membership.expiry})` : "";
+            html += `
+                <div class="benefit-chip ${selectedMembershipActive ? 'selected' : ''}" onclick="toggleCustomerMembership()">
+                    <span>⭐ 멤버쉽: ${customerData.membership.tier}${expiryText}</span>
+                    <span class="benefit-badge">${selectedMembershipActive ? '적용중' : '클릭하여 적용'}</span>
+                </div>
+            `;
+        }
+
+        if (hasCpns) {
+            customerData.coupons.forEach((cpn, idx) => {
+                const isSelected = selectedCoupon && selectedCoupon.idx === idx;
+                html += `
+                    <div class="benefit-chip ${isSelected ? 'selected' : ''}" onclick="toggleCustomerCoupon(${idx})">
+                        <span>🎟️ 쿠폰: ${cpn.name}</span>
+                        <span class="benefit-badge">${isSelected ? '적용중 (사용시 소멸)' : '클릭하여 사용'}</span>
+                    </div>
+                `;
+            });
+        }
+
+        html += `</div>`;
+        resultBox.innerHTML = html;
+    }
+
+    function toggleCustomerMembership() {
+        selectedMembershipActive = !selectedMembershipActive;
+        const memSelect = document.getElementById('membership');
+
+        if (selectedMembershipActive && customerData.membership) {
+            const tier = customerData.membership.tier;
+            if (tier.includes("베이직")) memSelect.value = "5";
+            else if (tier.includes("플러스")) memSelect.value = "10";
+            else if (tier.includes("프로")) memSelect.value = "12";
+            else if (tier.includes("프리미엄")) memSelect.value = "15";
+            else if (tier.includes("오리진")) memSelect.value = "20";
+            else if (tier.includes("코어")) memSelect.value = "25";
+            else if (tier.includes("인베스터")) memSelect.value = "free";
+        } else {
+            memSelect.value = "0";
+        }
+
+        renderCustomerBox();
+        calculateTotal();
+    }
+
+    function toggleCustomerCoupon(idx) {
+        if (selectedCoupon && selectedCoupon.idx === idx) {
+            selectedCoupon = null;
+        } else {
+            selectedCoupon = { ...customerData.coupons[idx], idx: idx };
+        }
+        renderCustomerBox();
+        calculateTotal();
+    }
+
+    function calculateCouponDiscount(subtotal) {
+        if (!selectedCoupon) return 0;
+        const name = selectedCoupon.name;
+
+        if (name.includes("전메뉴") || name === "무료" || name.includes("100%")) return subtotal;
+
+        const percentMatch = name.match(/(\d+)\s*%/);
+        if (percentMatch) {
+            const pct = Math.min(100, parseInt(percentMatch[1]));
+            return subtotal * (pct / 100);
+        }
+
+        const wonMatch = name.replace(/,/g, "").match(/(\d+)\s*원/);
+        if (wonMatch) return Math.min(subtotal, parseInt(wonMatch[1]));
+
+        for (const item of cart) {
+            const cleanMenuName = item.name.replace(/\s+/g, "");
+            const cleanCpnName = name.replace(/\s+/g, "");
+            if (cleanCpnName.includes(cleanMenuName) || cleanMenuName.includes(cleanCpnName.replace(/무료|쿠폰|증정/g, ""))) {
+                return item.price;
+            }
+        }
+        return 0;
+    }
+
+    // ==========================================
+    // 📊 메뉴 로드 & 주문 완료
+    // ==========================================
+    async function loadMenuFromSheet() {
+        try {
+            const res = await fetch(GOOGLE_SCRIPT_URL);
+            const sheetMenu = await res.json();
+            const hasItems = Object.values(sheetMenu).some(arr => arr.length > 0);
+            if (hasItems) {
+                menuData = sheetMenu;
+                renderMenu();
+            }
+        } catch (err) {
+            console.error("시트 메뉴 로딩 실패:", err);
+        }
+    }
+
+    async function submitOrder() {
+        if (!isAuthorizedStaff) {
+            alert("권한이 확인된 직원만 주문을 처리할 수 있습니다.");
+            return;
+        }
+        if (cart.length === 0) {
+            alert("선택된 메뉴가 없습니다.");
+            return;
+        }
+
+        const submitBtn = document.getElementById('submit-btn');
+        submitBtn.innerText = "처리 및 알림 발송 중...";
+        submitBtn.disabled = true;
+
+        const staffName = currentUser 
+            ? `${currentUser.global_name || currentUser.username} (@${currentUser.username})` 
+            : "비로그인";
+
+        let benefits = [];
+        if (selectedMembershipActive && customerData?.membership) {
+            benefits.push(`멤버쉽(${customerData.membership.tier})`);
+        } else if (document.getElementById('membership').value !== "0") {
+            const selText = document.getElementById('membership').selectedOptions[0].text;
+            benefits.push(`멤버쉽(${selText})`);
+        }
+        if (selectedCoupon) benefits.push(`쿠폰(${selectedCoupon.name})`);
+        const customPct = parseInt(document.getElementById('custom-discount').value) || 0;
+        if (customPct > 0) benefits.push(`추가할인(${customPct}%)`);
+
+        const itemsText = cart.map(i => `${i.name} x${i.qty}`).join(", ");
+        const orderPayload = {
+            staff: staffName,
+            customerUid: customerData ? customerData.uid : "",
+            customerName: customerData ? customerData.nickname : "",
+            discordId: customerData ? customerData.discordId : "",
+            usedBenefit: benefits.length > 0 ? benefits.join(" + ") : "없음",
+            usedCoupon: selectedCoupon ? { name: selectedCoupon.name, code: selectedCoupon.code } : null,
+            items: itemsText,
+            subTotal: document.getElementById('sub-total').innerText,
+            discountTotal: document.getElementById('discount-total').innerText,
+            deliveryTotal: document.getElementById('delivery-total').innerText,
+            finalPrice: document.getElementById('final-price').innerText
+        };
+
+        try {
+            await fetch(GOOGLE_SCRIPT_URL, {
+                method: "POST",
+                mode: "no-cors",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(orderPayload)
+            });
+
+            let msg = `주문이 완료되었습니다!\n• 담당자: ${staffName}\n• 적용 혜택: ${orderPayload.usedBenefit}`;
+            if (selectedCoupon) msg += `\n• 사용한 쿠폰 [${selectedCoupon.name}]은 시트에서 사용 처리되었습니다.`;
+            
+            alert(msg);
+            resetAll();
+        } catch (err) {
+            alert("저장 중 오류가 발생했습니다.");
+            console.error(err);
+        } finally {
+            submitBtn.innerText = "주문 완료 및 알림 발송";
+            submitBtn.disabled = false;
+        }
+    }
+
+    // ==========================================
+    // 🎨 UI 및 금액 계산
+    // ==========================================
+    function toggleTheme(checkbox) {
+        document.documentElement.setAttribute('data-theme', checkbox.checked ? 'dark' : 'light');
+        localStorage.setItem('theme', checkbox.checked ? 'dark' : 'light');
+    }
+
+    function renderMenu() {
+        for (const category in menuData) {
+            const container = document.getElementById(category);
+            if (!container) continue;
+            container.innerHTML = '';
+            menuData[category].forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'menu-card';
+                if (item.dashed) card.style.border = '2px dashed #8a2be2';
+                card.onclick = () => addToCart(item.name, item.price);
+                card.innerHTML = `
+                    <div class="menu-name">${item.name}</div>
+                    <div class="menu-price">${item.price.toLocaleString()}원</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+    }
+
+    function openTab(id) {
+        document.querySelectorAll('.category-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    function addToCart(name, price) {
+        let item = cart.find(i => i.name === name);
+        if(item) item.qty++;
+        else cart.push({name, price, qty: 1});
+        renderCart();
+    }
+
+    function updateQty(name, delta) {
+        let item = cart.find(i => i.name === name);
+        if(item) {
+            item.qty += delta;
+            if(item.qty <= 0) cart = cart.filter(i => i.name !== name);
+        }
+        renderCart();
+    }
+
+    function toggleFee(type, amount) {
+        const btn = document.getElementById(`btn-${type}`);
+        if(fees[type] > 0) { fees[type] = 0; btn.classList.remove('active'); }
+        else { fees[type] = amount; btn.classList.add('active'); }
+        calculateTotal();
+    }
+
+    function renderCart() {
+        const list = document.getElementById('cart-list');
+        list.innerHTML = cart.length === 0 ? `<p style="text-align:center; color: var(--text-gray); padding-top: 20px;">선택된 메뉴가 없습니다.</p>` : '';
+        cart.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'cart-item';
+            div.innerHTML = `
+                <div class="cart-item-info">
+                    <span class="cart-item-name">${item.name}</span>
+                    <span class="cart-item-price">(${(item.price * item.qty).toLocaleString()}원)</span>
+                </div>
+                <div class="qty-controls">
+                    <button class="qty-btn" onclick="updateQty('${item.name}', -1)">-</button>
+                    <span class="qty-num">${item.qty}</span>
+                    <button class="qty-btn" onclick="updateQty('${item.name}', 1)">+</button>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+        calculateTotal();
+    }
+
+    function calculateTotal() {
+        let subtotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+        let m = document.getElementById('membership').value;
+        let customDiscountInput = document.getElementById('custom-discount');
+        
+        let customPercent = parseInt(customDiscountInput.value) || 0;
+        if (customPercent < 0) { customPercent = 0; customDiscountInput.value = 0; }
+        else if (customPercent > 100) { customPercent = 100; customDiscountInput.value = 100; }
+
+        let baseDiscount = 0;
+        if(m === 'free') {
+            baseDiscount = subtotal; 
+        } else {
+            let totalPercent = Math.min(100, parseInt(m) + customPercent);
+            baseDiscount = subtotal * (totalPercent / 100);
+        }
+
+        let couponDiscount = calculateCouponDiscount(subtotal - baseDiscount);
+        let totalDiscount = Math.min(subtotal, baseDiscount + couponDiscount);
+        let totalDelivery = Object.values(fees).reduce((a, b) => a + b, 0);
+        let final = (subtotal - totalDiscount) + totalDelivery;
+
+        document.getElementById('sub-total').innerText = subtotal.toLocaleString() + '원';
+        document.getElementById('discount-total').innerText = '-' + Math.round(totalDiscount).toLocaleString() + '원';
+        document.getElementById('delivery-total').innerText = totalDelivery.toLocaleString() + '원';
+        document.getElementById('final-price').innerText = (final < 0 ? 0 : Math.round(final)).toLocaleString() + '원';
+    }
+
+    function resetAll() {
+        cart = [];
+        fees = { regional: 0, extra: 0, basic: 0 };
+        customerData = null;
+        selectedMembershipActive = false;
+        selectedCoupon = null;
+        document.getElementById('uid-input').value = "";
+        document.getElementById('customer-result').style.display = "none";
+        document.querySelectorAll('.delivery-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('membership').value = "0";
+        document.getElementById('custom-discount').value = "0";
+        renderCart();
+    }
+
+    window.onload = function() {
+        const savedTheme = localStorage.getItem('theme');
+        const themeCheckbox = document.getElementById('theme-checkbox');
+        if (savedTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            themeCheckbox.checked = true;
+        }
+        checkDiscordLogin();
+        renderMenu();
+        loadMenuFromSheet();
+    };
+</script>
+<script src="https://kit.fontawesome.com/e5fef42006.js" crossorigin="anonymous"></script>
+</body>
+</html>
